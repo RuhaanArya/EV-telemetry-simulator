@@ -216,3 +216,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Ignore local database log
+data_recorder.db
+
+# Ignore python cache & virtual environments
+__pycache__/
+*.pyc
+venv/
+.venv/
+.DS_Store
