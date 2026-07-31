@@ -1,0 +1,4 @@
+python-can>=4.2.0
+cantools>=39.0.0
+websockets>=12.0
+pandas>=2.0.0
