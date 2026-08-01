@@ -22,3 +22,40 @@ The project consists of a Software-in-the-Loop (SIL) telemetry test bench for el
 3. **Data Recorder Database:** Logs all decoded telemetry data with fixed timestamps into a local SQLite database for "post-test analysis".
 4. **Predictive Anomaly Detection:** Automated monitoring provides alers to voltage sags (<365V) or thermal runaway warnings (>60°C).
 5. **Interactive Pit-Wall UI:** Real-time dashboard featuring live gauge cards, a dual-axis line chart (Voltage vs. RPM), and a database data logger.
+
+-~-
+
+## Quick Start
+### 1. Clone the Repository
+```bash
+git clone [https://github.com/YOUR_GITHUB_USERNAME/EV-Telemetry-SIL-Simulator.git](https://github.com/YOUR_GITHUB_USERNAME/EV-Telemetry-SIL-Simulator.git)
+cd EV-Telemetry-SIL-Simulator
+```
+
+### 2. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Run the platform
+Open 3 terminal windows and run the following. 
+#### Terminal 1:
+```bash
+python telemetry_server.py
+```
+#### Terminal 2:
+```bash
+python simulator.py
+```
+#### Terminal 3:
+```bash
+open dashboard.html
+```
+
+## Usage
+Once all three components are running, you can interact with the system:
+**Live Telemetry Tab:** Watch the dashboard gauges update in real-time as the vehicle simulator generates dynamic data. The dual-axis chart will map Battery Voltage against Motor RPM.
+**Predictive Alerts:** If the simulator generates an anomaly (e.g. Inverter Temperature > 60°C), a red warning banner will automatically pulse on the dashboard.
+**Data Recorder Tab:** Click the "Data Recorder DB" tab and hit "Refresh Logs" to query the SQLite database. This will display the 50 most recent decoded CAN messages, which allows for a "post-race review"
+
+Thank you for checking out my project!
