@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>EV Live Telemetry & Data Recorder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-900 text-white font-sans p-6">
+  
+  <div class="max-w-5xl mx-auto">
+    
+    <!--creating top bar-->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 border-b border-gray-800 pb-4 gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-wide text-cyan-400">EV Telemetry Data</h1>
+      </div>
+      
+      <!-- making the tab controls -->
+      <div class="flex items-center space-x-3">
+        <button id="btn-live" onclick="switchTab('live')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-cyan-600 text-white transition">
+          Live Telemetry
+        </button>
+        <button id="btn-db" onclick="switchTab('db')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-800 text-gray-300 hover:bg-gray-700 transition">
+          Data Recorder DB
+        </button>
+        <div id="status" class="px-3 py-1.5 rounded text-xs font-semibold bg-yellow-500 text-gray-900 ml-2">Connecting...</div>
+      </div>
+    </div>
+
+    <!-- alert banner format -->
+    <div id="alert-box" class="hidden mb-6 p-4 rounded bg-red-900/50 border border-red-500 text-red-200 font-semibold animate-pulse">
+      <span id="alert-text">No alerts</span>
+    </div>
+
+    <!-- creating telemetry view tab -->
+    <div id="tab-live-content">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <!-- motor data -->
+        <div class="bg-gray-800 p-5 rounded-lg border border-gray-700">
+          <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Motor Status</h2>
+          <div class="text-4xl font-extrabold text-cyan-400"><span id="rpm">0</span> <span class="text-lg text-gray-400 font-normal">RPM</span></div>
+          <div class="mt-4 text-sm text-gray-300">Torque: <span id="torque" class="font-bold">0</span> Nm</div>
+        </div>
+
+        <!-- battery data -->
+        <div class="bg-gray-800 p-5 rounded-lg border border-gray-700">
+          <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Battery Pack</h2>
+          <div class="text-4xl font-extrabold text-green-400"><span id="soc">0</span><span class="text-lg text-gray-400 font-normal">%</span></div>
+          <div class="mt-4 text-sm text-gray-300 flex justify-between">
+            <span>Voltage: <span id="voltage" class="font-bold">0</span> V</span>
+            <span>Current: <span id="current" class="font-bold">0</span> A</span>
+          </div>
+        </div>
+
+        <!-- thermal data -->
+        <div class="bg-gray-800 p-5 rounded-lg border border-gray-700">
+          <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Inverter Thermal</h2>
+          <div class="text-4xl font-extrabold text-orange-400"><span id="temp">0</span><span class="text-lg text-gray-400 font-normal">°C</span></div>
+          <div class="mt-4 text-sm text-gray-300">Cell Temp: <span id="cell-temp" class="font-bold">0</span> °C</div>
+        </div>
+      </div>
+
+      <!-- graph format -->
+      <div class="bg-gray-800 p-5 rounded-lg border border-gray-700">
+        <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">Live Performance: Voltage Sag vs RPM</h2>
+        <canvas id="telemetryChart" height="80"></canvas>
+      </div>
+    </div>
+
+    <!-- second tab (database) -->
+    <div id="tab-db-content" class="hidden">
+      <div class="bg-gray-800 p-5 rounded-lg border border-gray-700">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-lg font-semibold text-cyan-400">Recorded Telemetry Logs</h2>
+          <button onclick="fetchDatabaseLogs()" class="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 rounded text-xs font-bold transition">
+            🔄 Refresh Logs
+          </button>
+        </div>
+        
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-gray-300">
+            <thead class="bg-gray-900 text-gray-400 uppercase text-xs">
+              <tr>
+                <th class="p-3">Timestamp</th>
+                <th class="p-3">Message Type</th>
+                <th class="p-3">Decoded Payload</th>
+              </tr>
+            </thead>
+            <tbody id="db-table-body" class="divide-y divide-gray-700">
+              <tr>
+                <td colspan="3" class="p-4 text-center text-gray-500">Click 'Refresh Logs' or switch tabs to load database records.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // switching tabs logic
+    function switchTab(tab) {
+      const liveContent = document.getElementById('tab-live-content');
+      const dbContent = document.getElementById('tab-db-content');
+      const btnLive = document.getElementById('btn-live');
+      const btnDb = document.getElementById('btn-db');
+
+      if (tab === 'live') {
+        liveContent.classList.remove('hidden');
+        dbContent.classList.add('hidden');
+        btnLive.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-cyan-600 text-white transition';
+        btnDb.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-gray-800 text-gray-300 hover:bg-gray-700 transition';
+      } else {
+        liveContent.classList.add('hidden');
+        dbContent.classList.remove('hidden');
+        btnDb.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-cyan-600 text-white transition';
+        btnLive.className = 'px-4 py-2 rounded-lg text-sm font-semibold bg-gray-800 text-gray-300 hover:bg-gray-700 transition';
+        fetchDatabaseLogs(); // auto-loading DB records when the new tab is opened
+      }
+    }
+
+    // using websocket to decode the logs
+    function fetchDatabaseLogs() {
+      if (socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ action: "get_logs" }));
+      }
+    }
+
+    // making the rpm vs voltage live chart
+    const ctx = document.getElementById('telemetryChart').getContext('2d');
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          { label: 'Battery Voltage (V)', borderColor: '#4ade80', yAxisID: 'yVoltage', data: [], borderWidth: 2, pointRadius: 0 },
+          { label: 'Motor RPM', borderColor: '#22d3ee', yAxisID: 'yRPM', data: [], borderWidth: 2, pointRadius: 0 }
+        ]
+      },
+      options: {
+        responsive: true,
+        animation: false,
+        scales: {
+          x: { grid: { color: '#374151' }, ticks: { color: '#9ca3af' } },
+          yVoltage: { type: 'linear', position: 'left', min: 360, max: 390, grid: { color: '#374151' }, ticks: { color: '#4ade80' } },
+          yRPM: { type: 'linear', position: 'right', min: 0, max: 10000, grid: { drawOnChartArea: false }, ticks: { color: '#22d3ee' } }
+        },
+        plugins: { legend: { labels: { color: '#e5e7eb' } } }
+      }
+    });
+    //  visualizing the database of data (200ms updates, 50 datapoints maximum)
+    let latestVoltage = 380, latestRPM = 0;
+    setInterval(() => {
+      const now = new Date().toLocaleTimeString();
+      chart.data.labels.push(now);
+      chart.data.datasets[0].data.push(latestVoltage);
+      chart.data.datasets[1].data.push(latestRPM);
+      if (chart.data.labels.length > 50) {
+        chart.data.labels.shift();
+        chart.data.datasets[0].data.shift();
+        chart.data.datasets[1].data.shift();
+      }
+      chart.update();
+    }, 200);
+
+    // managing the websocket
+    const socket = new WebSocket('ws://localhost:8765');
+    const statusEl = document.getElementById('status');
+    const alertBox = document.getElementById('alert-box');
+    const alertText = document.getElementById('alert-text');
+
+    socket.onopen = () => {
+      statusEl.textContent = 'LIVE NETWORK';
+      statusEl.className = 'px-3 py-1.5 rounded text-xs font-semibold bg-green-500 text-gray-900';
+    };
+
+    socket.onclose = () => {
+      statusEl.textContent = 'DISCONNECTED';
+      statusEl.className = 'px-3 py-1.5 rounded text-xs font-semibold bg-red-500 text-white';
+    };
+
+    socket.onmessage = (event) => {
+      const payload = JSON.parse(event.data);
+
+      // 1. handling DB historical log queries
+      if (payload.type === 'HISTORICAL_LOGS') {
+        const tbody = document.getElementById('db-table-body');
+        tbody.innerHTML = '';
+        
+        if (payload.logs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-gray-500">No logs stored yet. Run the simulator!</td></tr>';
+          return;
+        }
+
+        payload.logs.forEach(log => {
+          const row = document.createElement('tr');
+          row.className = 'hover:bg-gray-800/60 font-mono text-xs';
+          row.innerHTML = `
+            <td class="p-3 text-gray-400">${log.timestamp}</td>
+            <td class="p-3 font-bold text-cyan-400">${log.type}</td>
+            <td class="p-3 text-green-300">${JSON.stringify(log.payload)}</td>
+          `;
+          tbody.appendChild(row);
+        });
+        return;
+      }
+
+      // 2. handling the telemetry stream
+      const data = payload.data;
+      if (payload.alert) {
+        alertText.textContent = payload.alert;
+        alertBox.classList.remove('hidden');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+
+      if (payload.type === 'Motor_Status') {
+        document.getElementById('rpm').textContent = Math.round(data.Motor_RPM);
+        document.getElementById('torque').textContent = data.Motor_Torque.toFixed(1);
+        latestRPM = data.Motor_RPM;
+      } else if (payload.type === 'BMS_Status') {
+        document.getElementById('soc').textContent = data.State_Of_Charge.toFixed(0);
+        document.getElementById('voltage').textContent = data.Battery_Voltage.toFixed(1);
+        document.getElementById('current').textContent = data.Battery_Current.toFixed(1);
+        latestVoltage = data.Battery_Voltage;
+      } else if (payload.type === 'Thermal_Status') {
+        document.getElementById('temp').textContent = data.Inverter_Temp.toFixed(1);
+        document.getElementById('cell-temp').textContent = data.Cell_Max_Temp.toFixed(1);
+      }
+    };
+  </script>
+</body>
+</html>

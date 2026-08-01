@@ -1,0 +1,20 @@
+VERSION ""
+
+NS_ : 
+
+BS_:
+
+BU_: BMS MotorController
+
+BO_ 256 BMS_Status: 8 BMS
+ SG_ Battery_Voltage : 0|16@1+ (0.1,0) [0|600] "V" MotorController
+ SG_ Battery_Current : 16|16@1- (0.1,0) [-200|500] "A" MotorController
+ SG_ State_Of_Charge : 32|8@1+ (1,0) [0|100] "%" MotorController
+
+BO_ 512 Motor_Status: 8 MotorController
+ SG_ Motor_RPM : 0|16@1+ (1,0) [0|12000] "RPM" BMS
+ SG_ Motor_Torque : 16|16@1- (0.5,0) [-100|300] "Nm" BMS
+
+BO_ 768 Thermal_Status: 8 BMS
+ SG_ Inverter_Temp : 0|8@1+ (1,-40) [-40|150] "C" MotorController
+ SG_ Cell_Max_Temp : 8|8@1+ (1,-40) [-40|150] "C" MotorController
